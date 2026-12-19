@@ -1,7 +1,7 @@
 (cl:in-package #:statistical-learning.htm)
 
 
-(defclass parameters ()
+(defclass parameters (sl.mp:fundamental-model-parameters)
   ((%cells-per-column
     :initarg :cells-per-column
     :accessor cells-per-column

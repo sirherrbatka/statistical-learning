@@ -3,5 +3,6 @@
   (:nicknames #:statistical-learning.htm)
   (:local-nicknames
    )
-  (:export
-   ))
+  (:export #:parameters #:state #:htm #:htm-ensemble #:htm-parameters
+           #:spatial-pooler #:parallel #:reset-state #:handle-input)
+  )

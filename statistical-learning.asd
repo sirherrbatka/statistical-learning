@@ -142,4 +142,5 @@
                 :components ((:file "package")
                              (:file "types")
                              (:file "utils")
-                             (:file "functions")))))
+                             (:file "functions")
+                             (:file "interface")))))

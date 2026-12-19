@@ -247,10 +247,12 @@ surprise factor of time step i."
          (dims (sl.data:data-matrix-dimensions leafs))
          (num-results (first dims))
          (result (sl.data:make-data-matrix num-results 1)))
-    (iterate
-      (for i from 0 below num-results)
-      (for point-leafs = (sl.data:mref leafs i 0))
-      (setf (sl.data:mref result i 0) (handle-leafs htm point-leafs)))
+    (cl-progress-bar:with-progress-bar (num-results "HTM...")
+      (iterate
+        (for i from 0 below num-results)
+        (for point-leafs = (sl.data:mref leafs i 0))
+        (setf (sl.data:mref result i 0) (handle-leafs htm point-leafs))
+        (cl-progress-bar:update 1)))
     result))
 
 (defun reset-state (htm &aux (state (htm-state htm)))
