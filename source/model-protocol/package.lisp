@@ -17,9 +17,14 @@
    #:make-training-state
    #:make-training-state/proxy
    #:make-unsupervised-model
+   #:supervised-p
+   #:unsupervised-p
    #:parameters
    #:predict
    #:supervised-model
+   #:unsupervised-model
+   #:supervised-model-parameters
+   #:unsupervised-model-parameters
    #:target-data
    #:train-data
    #:training-parameters

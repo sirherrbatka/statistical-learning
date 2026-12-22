@@ -1,7 +1,7 @@
 (cl:in-package #:statistical-learning.htm)
 
 
-(defclass parameters (sl.mp:fundamental-model-parameters)
+(defclass parameters (sl.mp:unsupervised-model-parameters)
   ((%cells-per-column
     :initarg :cells-per-column
     :accessor cells-per-column
@@ -10,6 +10,10 @@
    (%activation-threshold
     :initarg :activation-threshold
     :accessor activation-threshold)
+   (%spatial-pooler
+    :initarg :spatial-pooler
+    :reader spatial-pooler
+    :initform nil)
    (%learning-rate
     :initarg :learning-rate
     :accessor learning-rate)
@@ -76,7 +80,7 @@
    :activity-hash-table (make-hash-table :test 'eq)
    :currently-active-neurons (make-hash-table :test 'eq)))
 
-(defclass htm ()
+(defclass htm (sl.mp:fundamental-model)
   ((%ensemble
     :initarg :ensemble
     :initform (error "Ensemble required")
@@ -84,6 +88,7 @@
     :documentation "Wrapped ensemble (e.g., Random Forest)")
    (%parameters
     :initarg :parameters
+    :reader sl.mp:parameters
     :reader htm-parameters
     :initform (error "Parameters required")
     :documentation "HTM-specific parameters")

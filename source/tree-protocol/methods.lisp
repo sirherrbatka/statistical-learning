@@ -613,7 +613,7 @@
      (parameters basic-tree-training-parameters)
      state)
   (let* ((root (make-tree state)))
-    (make 'tree-model
+    (make 'supervised-tree-model
           :parameters parameters
           :attribute-indexes (attribute-indexes state)
           :root root)))

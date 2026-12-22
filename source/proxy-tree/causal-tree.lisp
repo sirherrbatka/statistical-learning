@@ -213,7 +213,7 @@
 
 
 (defmethod sl.mp:make-model*/proxy ((proxy causal-tree) parameters state)
-  (make 'sl.tp:tree-model
+  (make 'sl.tp:supervised-tree-model
         :parameters parameters
         :root (sl.tp:make-tree state)))
 

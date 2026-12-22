@@ -60,12 +60,12 @@
                      :reader tree-parameters)))
 
 
-(defclass isolation-forest (ensemble)
+(defclass isolation-forest (ensemble sl.mp:unsupervised-model-parameters)
   ((%tree-sample-rate :initarg :tree-sample-rate
                       :reader tree-sample-rate)))
 
 
-(defclass random-forest (ensemble)
+(defclass random-forest (ensemble sl.mp:supervised-model-parameters)
   ((%weights-calculator :initarg :weights-calculator
                         :reader weights-calculator)
    (%pruning :initarg :pruning
@@ -152,7 +152,7 @@
   ())
 
 
-(defclass gradient-boost-ensemble (ensemble)
+(defclass gradient-boost-ensemble (ensemble sl.mp:supervised-model-parameters)
   ((%shrinkage :initarg :shrinkage
                :reader shrinkage)
    (%pruning :initarg :pruning
@@ -183,7 +183,8 @@
                              :reader target-attributes-count)))
 
 
-(defclass isolation-forest-model (ensemble-model)
+(defclass isolation-forest-model (sl.mp:unsupervised-model
+                                  ensemble-model)
   ())
 
 

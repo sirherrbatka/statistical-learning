@@ -23,7 +23,7 @@
    :parallel nil))
 
 
-(defclass isolation-model (sl.tp:tree-model)
+(defclass isolation-model (sl.mp:unsupervised-model sl.tp:tree-model)
   ((%c :initarg :c :reader c)))
 
 

@@ -159,7 +159,7 @@
                      :parent-state nil))
 
 
-(defclass tree-model (statistical-learning.mp:supervised-model)
+(defclass tree-model (statistical-learning.mp:fundamental-model)
   ((%root :initarg :root
           :writer write-root
           :reader root)
@@ -172,6 +172,10 @@
   (:default-initargs
    :forced nil
    :weight 1.0))
+
+
+(defclass supervised-tree-model (sl.mp:supervised-model tree-model)
+  ())
 
 
 (defclass contributed-predictions ()

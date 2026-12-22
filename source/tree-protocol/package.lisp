@@ -52,11 +52,12 @@
    #:right-score
    #:leaf-for
    #:leaf-for/proxy
+   #:supervised-tree-model
    #:supervised
    #:unsupervised
    #:split-result-improved-p
-   #:handle-spit-middle
-   #:handle-spit-middle/proxy
+   #:handle-split-middle
+   #:handle-split-middle/proxy
    #:split-result-improved-p/proxy
    #:split-result-accepted-p
    #:split-result-accepted-p/proxy

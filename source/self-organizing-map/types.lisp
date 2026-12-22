@@ -9,7 +9,7 @@
   ())
 
 
-(defclass fundamental-self-organizing-map (sl.mp:fundamental-model-parameters)
+(defclass fundamental-self-organizing-map (sl.mp:unsupervised-model-parameters)
   ())
 
 
@@ -105,7 +105,7 @@
     :accessor weights)))
 
 
-(defclass self-organizing-map-model (sl.mp:fundamental-model)
+(defclass self-organizing-map-model (sl.mp:unsupervised-model)
   ((%units :initarg :units
            :reader units)))
 

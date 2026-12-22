@@ -23,3 +23,23 @@
 
 (defclass supervised-model (fundamental-model)
   ())
+
+
+(defclass unsupervised-model (fundamental-model)
+  ())
+
+
+(defclass supervised-model-parameters (fundamental-model-parameters)
+  ())
+
+
+(defclass unsupervised-model-parameters (fundamental-model-parameters)
+  ())
+(defun supervised-p (x)
+  "T if X is a supervised model or the parameters of one."
+  (typep x '(or supervised-model supervised-model-parameters)))
+
+
+(defun unsupervised-p (x)
+  "T if X is an unsupervised model or the parameters of one."
+  (typep x '(or unsupervised-model unsupervised-model-parameters)))

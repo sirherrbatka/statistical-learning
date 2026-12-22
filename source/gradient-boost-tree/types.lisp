@@ -36,7 +36,7 @@
   ())
 
 
-(defclass gradient-boost-model (statistical-learning.tp:tree-model)
+(defclass gradient-boost-model (sl.mp:supervised-model statistical-learning.tp:tree-model)
   ((%expected-value :initarg :expected-value
                     :reader expected-value)
    (%shrinkage :initarg :shrinkage
