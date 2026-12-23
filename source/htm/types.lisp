@@ -1,6 +1,17 @@
 (cl:in-package #:statistical-learning.htm)
 
 
+;;; Temporal-memory configuration. This class configures ONLY the
+;;; temporal-memory layer: the spatial pooler (e.g. an isolation forest)
+;;; is supplied separately via :SPATIAL-POOLER and does the per-step
+;;; spatial selection. The slots below tune how cells inside a column
+;;; predict, learn and forget:
+;;;   * %cells-per-column      -- neurons (cells) per column-leaf.
+;;;   * %activation-threshold  -- distal activity a cell needs to win.
+;;;   * %learning-rate         -- Hebbian step toward 1.0 on a hit.
+;;;   * %decay-rate            -- multiplicative shrink on a miss.
+;;;   * %winners-per-column    -- k: strongest cells fired per column.
+;;;   * %drop-out-threshold    -- prune synapses weaker than this.
 (defclass parameters (sl.mp:unsupervised-model-parameters)
   ((%cells-per-column
     :initarg :cells-per-column
@@ -28,6 +39,14 @@
     :accessor drop-out-threshold))
   (:documentation "Hierarchical Temporal Memory (HTM) configuration parameters, controlling only the TemporalMemory component. These parameters define cell behavior, connectivity, duty-cycle bounds, and learning dynamics essential for robust sequence learning and anomaly detection."))
 
+;; Validate every required parameter, then normalize the numeric
+;; ones to single-float. Step 1: PARAMETER-VALUE fetches a slot or
+;; errors if the caller omitted it. Step 2: VALIDATE-PARAMETER checks
+;; each range (cells >= 1, k in [1, cells], rates in (0,1] / [0,1),
+;; threshold >= 0, drop-out in [0,1]). Step 3: the SETF coerces the
+;; four float parameters so downstream arithmetic (e.g. RANDOM) is
+;; uniform regardless of whether the caller passed integers or
+;; double-floats.
 (defmethod initialize-instance :after ((instance parameters) &key &allow-other-keys)
   (bind (((:flet parameter-value (slot-name))
           (if (slot-boundp instance slot-name)
@@ -67,6 +86,15 @@
           (decay-rate instance) (coerce decay-rate 'single-float)
           (drop-out-threshold instance) (coerce prune 'single-float))))
 
+;; Per-step temporal state, kept separate from the learned
+;; WEIGHTS so RESET-STATE can clear the context without erasing
+;; training. Two tables track the active-neuron sets:
+;;   * %currently-active-neurons -- cells that fired this step.
+;;   * %previously-active-neurons -- cells that fired last step;
+;;     these are the SOURCES whose distal synapses predict this step.
+;; %activity-hash-table accumulates distal activation for the step,
+;; and %active-leafs records which spatial-pooler leaves (columns)
+;; were selected for the current data point.
 (defclass state ()
   ((%currently-active-neurons
     :initarg :currently-active-neurons
@@ -86,6 +114,12 @@
    :activity-hash-table (make-hash-table :test 'eq)
    :currently-active-neurons (make-hash-table :test 'eq)))
 
+;; The HTM model itself. %ensemble is the spatial pooler --
+;; in the isolation-forest use case, a forest whose one leaf per
+;; tree becomes one column. %weights is the learned distal
+;; synapse table, nested Source -> Leaf -> Target -> Weight (see
+;; FUNCTIONS.LISP). %state holds only the two-step activation
+;; context. All three are required at construction time.
 (defclass htm (sl.mp:fundamental-model)
   ((%ensemble
     :initarg :ensemble
@@ -108,6 +142,12 @@
    :weights (make-hash-table :test 'eq)
    :state (make-instance 'state)))
 
+;; A spatial-pooler leaf turned into an HTM column. Leaves
+;; arrive as ordinary tree leaves (e.g. ISOLATION-LEAF); on first
+;; sight ENSURE-COLUMN-INITIALIZATION change-class'es them in
+;; place into a COLUMN-LEAF holding CELLS-PER-COLUMN fresh
+;; NEURON objects, so the leaf identity -- and therefore its
+;; position in the forest -- is preserved.
 (defclass column-leaf ()
   ((%neurons :initarg :neurons :reader column-neurons))
   (:documentation "HTM column containing neurons with segments"))
@@ -119,6 +159,11 @@
   ()
   (:documentation "Neuron with synaptic segments for temporal pooling"))
 
+;; Lazy get-or-create accessors for the nested weights
+;; table (Source -> Leaf -> Target -> Weight). Each level creates
+;; and inserts an empty hash table on first access, so callers
+;; never have to pre-build the structure; WEIGHTS starts as one
+;; empty table and grows one level at a time as synapses form.
 (defun weights-neuron-weights (weights-hash-table neuron)
   "Return neuron-weights-hash-table for a neuron. Will create and insert an empty hash-table if it is not present."
   (ensure (gethash neuron weights-hash-table)
