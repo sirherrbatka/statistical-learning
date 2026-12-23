@@ -39,8 +39,8 @@
 
 
 (defparameter *forest* (statistical-learning.mp:make-model *forest-parameters*
-                                             *data*
-                                             *target*))
+                                                           *data*
+                                                           *target*))
 
 (iterate
   (with attribute-value = (statistical-learning.tp:attribute-value *tree*))

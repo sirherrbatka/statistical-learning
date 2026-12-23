@@ -7,6 +7,5 @@
            #:htm-ensemble
            #:htm-parameters
            #:spatial-pooler
-           #:parallel
            #:reset-state
            #:handle-input))

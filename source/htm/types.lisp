@@ -47,19 +47,25 @@
                         (lambda (v) (and (integerp v) (plusp v))))
     (validate-parameter threshold "activation-threshold"
                         "must be a real >= 0"
-                        (lambda (v) (positive-single-float-p v)))
+                        (lambda (v) (and (realp v) (>= v 0))))
     (validate-parameter learning-rate "learning-rate"
                         "must be a real in (0, 1]"
-                        (lambda (v) (and (positive-single-float-p v) (<= v 1.0))))
+                        (lambda (v) (and (realp v) (> v 0) (<= v 1))))
     (validate-parameter decay-rate "decay-rate"
                         "must be a real in [0, 1)"
-                        (lambda (v) (and (non-negative-single-float-p v)  (< v 1.0))))
+                        (lambda (v) (and (realp v) (>= v 0) (< v 1))))
     (validate-parameter k "winners-per-column"
                         (format nil "must be an integer in [1, ~D] (cells-per-column)" cells)
                         (lambda (v) (and (integerp v) (plusp v) (<= v cells))))
     (validate-parameter prune "drop-out-threshold"
                         "must be a real in [0, 1]"
-                        (lambda (v) (and (non-negative-single-float-p v) (<= v 1.0))))))
+                        (lambda (v) (and (realp v) (>= v 0) (<= v 1))))
+    ;; Normalize numeric parameters to single-float so downstream float
+    ;; arithmetic (e.g. (random learning-rate)) behaves uniformly.
+    (setf (activation-threshold instance) (coerce threshold 'single-float)
+          (learning-rate instance) (coerce learning-rate 'single-float)
+          (decay-rate instance) (coerce decay-rate 'single-float)
+          (drop-out-threshold instance) (coerce prune 'single-float))))
 
 (defclass state ()
   ((%currently-active-neurons

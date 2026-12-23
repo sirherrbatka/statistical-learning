@@ -3,8 +3,7 @@
 
 (defmethod cl-ds.utils:cloning-information append
     ((object parameters))
-  '((:spatial-pooler spatial-pooler)
-    (:parallel parallel)))
+  '((:spatial-pooler spatial-pooler)))
 
 (defmethod cl-ds.utils:cloning-information append
     ((model htm))
@@ -55,5 +54,4 @@
                  :parameters parameters))
 
 (defmethod sl.mp:predict ((model htm) data &optional parallel)
-  (declare (ignore parallel))
-  (handle-input model data))
+  (handle-input model data parallel))
