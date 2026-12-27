@@ -10,14 +10,14 @@
          (data-points-count (sl.data:data-points-count train-data))
          (trees (sl.ensemble:trees ensemble))
          (total-weight (reduce #'+ trees :key #'sl.tp:weight))
-         (leafs (the sl.data:universal-data-matrix (sl.ensemble:leafs ensemble
+         (leaves (the sl.data:universal-data-matrix (sl.ensemble:leaves ensemble
                                                                       train-data
                                                                       parallel)))
          (indexes (sl.data:iota-vector data-points-count))
          (leaf-locks (when parallel
                        (~> indexes
                            (cl-ds.alg:flatten-lists :key (lambda (index)
-                                                           (let ((result (sl.data:mref leafs index 0)))
+                                                           (let ((result (sl.data:mref leaves index 0)))
                                                              (if (vectorp result)
                                                                  (coerce result 'list)
                                                                  result))))
@@ -29,7 +29,7 @@
          (sample-size (sample-size algorithm))
          ((:flet adjust-predictions (data-point column difference))
           (iterate
-            (with leaf-vector = (sl.data:mref leafs data-point 0))
+            (with leaf-vector = (sl.data:mref leaves data-point 0))
             (with number-of-trees = (length trees))
             (for i from 0 below number-of-trees)
             (for leaf = (aref leaf-vector i))
@@ -45,7 +45,7 @@
                 (let ((predictions (sl.tp:predictions leaf)))
                   (incf (aref predictions 0 column)
                         (* shrinkage difference))))))
-         ((:flet prediction (data-point &aux (leaf-vector (sl.data:mref leafs data-point 0))))
+         ((:flet prediction (data-point &aux (leaf-vector (sl.data:mref leaves data-point 0))))
           (iterate
             (with number-of-trees = (length trees))
             (with sums = (make-array number-of-trees
@@ -85,7 +85,7 @@
                                           :displaced-to indexes))
       (funcall (if parallel #'lparallel:pmap #'map)
                nil
-               (lambda (data-point &aux (leaf-vector (sl.data:mref leafs data-point 0)))
+               (lambda (data-point &aux (leaf-vector (sl.data:mref leaves data-point 0)))
                  (when parallel
                    (iterate
                      (for leaf in-vector leaf-vector)

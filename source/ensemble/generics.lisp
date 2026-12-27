@@ -11,8 +11,8 @@
                             tree-parameters
                             ensemble-state
                             ensemble-model))
-(defgeneric leafs (ensemble data &optional parallel))
-(defgeneric assign-leafs (state model))
+(defgeneric leaves (ensemble data &optional parallel))
+(defgeneric assign-leaves (state model))
 (sl.common:defgeneric/proxy make-tree-training-state
     ((ensemble-parameters)
      (tree-parameters)
@@ -26,10 +26,10 @@
      (tree-parametres)
      ensemble-state))
 (defgeneric indexes (ensemble-state))
-(defgeneric assigned-leafs (ensemble-state))
-(defgeneric (setf assigned-leafs) (new-value ensemble-state))
-(defgeneric leafs-assigned-p (ensemble-state))
-(defgeneric (setf leafs-assigned-p) (new-value ensemble-state))
+(defgeneric assigned-leaves (ensemble-state))
+(defgeneric (setf assigned-leaves) (new-value ensemble-state))
+(defgeneric leaves-assigned-p (ensemble-state))
+(defgeneric (setf leaves-assigned-p) (new-value ensemble-state))
 (defgeneric trees-view (ensemble-state))
 (defgeneric (setf trees-view) (new-value ensemble-state))
 (defgeneric samples-view (ensemble-state))

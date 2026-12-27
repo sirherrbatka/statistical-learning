@@ -93,7 +93,7 @@
 ;;   * %previously-active-neurons -- cells that fired last step;
 ;;     these are the SOURCES whose distal synapses predict this step.
 ;; %activity-hash-table accumulates distal activation for the step,
-;; and %active-leafs records which spatial-pooler leaves (columns)
+;; and %active-leaves records which spatial-pooler leaves (columns)
 ;; were selected for the current data point.
 (defclass state ()
   ((%currently-active-neurons
@@ -105,10 +105,10 @@
    (%activity-hash-table
     :initarg :activity-hash-table
     :reader activity-hash-table)
-   (%active-leafs
-    :initarg :active-leafs
+   (%active-leaves
+    :initarg :active-leaves
     :initform (make-hash-table)
-    :reader active-leafs))
+    :reader active-leaves))
   (:default-initargs
    :previously-active-neurons (make-hash-table :test 'eq)
    :activity-hash-table (make-hash-table :test 'eq)
@@ -169,15 +169,15 @@
   (ensure (gethash neuron weights-hash-table)
     (make-hash-table :test 'eq)))
 
-(defun neuron-weights-leafs-weights (neuron-weights-hash-table column)
-  "Returns leafs hash-table from neuron-weights hash-table. Will create and insert empty leafs hash-table into neuron-weights hash-table if it is absent, and then return empty hash-table."
+(defun neuron-weights-leaves-weights (neuron-weights-hash-table column)
+  "Returns the leaves hash-table from the neuron-weights hash-table. Will create and insert an empty leaves hash-table into the neuron-weights hash-table if it is absent, and then return the empty hash-table."
   (ensure (gethash column neuron-weights-hash-table)
     (make-hash-table :test 'eq)))
 
-(defun leafs-neuron-weight (leafs-hash-table neuron)
-  "Get synaptic weight from the leafs-hash-table."
-  (gethash neuron leafs-hash-table))
+(defun leaves-neuron-weight (leaves-hash-table neuron)
+  "Get synaptic weight from the leaves-hash-table."
+  (gethash neuron leaves-hash-table))
 
-(defun (setf leafs-neuron-weight) (new-weight leafs-hash-table neuron)
-  "Set synaptic weight in the leafs-hash-table."
-  (setf (gethash neuron leafs-hash-table) new-weight))
+(defun (setf leaves-neuron-weight) (new-weight leaves-hash-table neuron)
+  "Set synaptic weight in the leaves-hash-table."
+  (setf (gethash neuron leaves-hash-table) new-weight))

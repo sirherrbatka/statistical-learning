@@ -17,7 +17,7 @@
     result))
 
 
-(defun leafs-for* (splitter node data)
+(defun leaves-for* (splitter node data)
   (declare (optimize (speed 3)))
   (statistical-learning.data:bind-data-matrix-dimensions ((length features-count data))
     (cl-ds:xpr (:i 0)
@@ -27,8 +27,8 @@
                           :i (1+ i))))))
 
 
-(defun leafs-for (model data)
-  (leafs-for* (~> model sl.mp:training-parameters splitter)
+(defun leaves-for (model data)
+  (leaves-for* (~> model sl.mp:training-parameters splitter)
               (root model)
               data))
 

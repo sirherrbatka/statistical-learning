@@ -97,12 +97,12 @@
          (forest (forest parameters))
          (units (units training-state))
          (units-data-matrix (units-data-matrix units))
-         (unit-leafs (sl.ensemble:leafs forest
+         (unit-leaves (sl.ensemble:leaves forest
                                          units-data-matrix
                                          parallel)))
     (make-instance 'random-forest-self-organizing-map-model
                    :parameters parameters
-                   :unit-leafs unit-leafs
+                   :unit-leaves unit-leaves
                    :units units)))
 
 
@@ -116,9 +116,9 @@
 
 (defmethod make-units-container ((model random-forest-self-organizing-map-model)
                                  data index)
-  (make 'units-container-with-unit-leafs
-        :unit-leafs (unit-leafs model)
-        :leafs (sl.ensemble:leafs (~> model sl.mp:parameters forest)
+  (make 'units-container-with-unit-leaves
+        :unit-leaves (unit-leaves model)
+        :leaves (sl.ensemble:leaves (~> model sl.mp:parameters forest)
                                   data
                                   (~> model
                                       sl.mp:parameters
@@ -230,13 +230,13 @@
                                          (units units-container)))
 
 
-(defmethod unit-leafs ((container units-container))
+(defmethod unit-leaves ((container units-container))
   (let* ((parameters (sl.mp:parameters container))
          (parallel (parallel parameters))
          (forest (forest parameters))
          (units (units container))
          (units-data-matrix (units-data-matrix units)))
-    (sl.ensemble:leafs forest
+    (sl.ensemble:leaves forest
                        units-data-matrix
                        parallel)))
 
@@ -248,12 +248,12 @@
     (:parameters sl.mp:parameters)))
 
 
-(defmethod cl-ds.utils:cloning-information append ((container units-container-with-unit-leafs))
-  `((:leafs leafs)
-    (:unit-leafs unit-leafs)))
+(defmethod cl-ds.utils:cloning-information append ((container units-container-with-unit-leaves))
+  `((:leaves leaves)
+    (:unit-leaves unit-leaves)))
 
 
-(defmethod leafs ((units-container units-container))
+(defmethod leaves ((units-container units-container))
   (data units-container))
 
 
@@ -261,13 +261,13 @@
                                     (units-container units-container))
   (iterate
     (declare (type fixnum i))
-    (with unit-leafs = (unit-leafs units-container))
-    (with leafs = (leafs units-container))
+    (with unit-leaves = (unit-leaves units-container))
+    (with leaves = (leaves units-container))
     (with sample = (index units-container))
-    (with sample-leafs = (sl.data:mref leafs sample 0))
-    (for i from 0 below (sl.data:data-points-count unit-leafs))
-    (for unit = (sl.data:mref unit-leafs i 0))
-    (for distance = (jaccard-distance sample-leafs unit))
+    (with sample-leaves = (sl.data:mref leaves sample 0))
+    (for i from 0 below (sl.data:data-points-count unit-leaves))
+    (for unit = (sl.data:mref unit-leaves i 0))
+    (for distance = (jaccard-distance sample-leaves unit))
     (finding i minimizing distance)))
 
 
@@ -291,11 +291,11 @@
     (with data-points-count = (sl.data:data-points-count data))
     (with parallel = (parallel parameters))
     (with forest = (forest parameters))
-    (with leafs = (sl.ensemble:leafs forest data parallel))
+    (with leaves = (sl.ensemble:leaves forest data parallel))
     (for i from 1 to (~> state sl.mp:training-parameters number-of-iterations))
     (for random = (random data-points-count))
     (for container = (make-instance 'units-container
-                                    :data leafs
+                                    :data leaves
                                     :index random
                                     :parameters parameters
                                     :units (units state)))

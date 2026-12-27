@@ -1,6 +1,6 @@
 (cl:in-package #:statistical-learning.htm)
 
-;;; Temporal-memory pipeline for one data point (HANDLE-LEAFS)
+;;; Temporal-memory pipeline for one data point (HANDLE-LEAVES)
 ;;; and for a whole data set (HANDLE-INPUT). Weights are stored
 ;;; as nested hash tables: Source -> Leaf -> Target -> Weight.
 ;;; A source is a neuron that fired in the previous step; a leaf
@@ -46,9 +46,9 @@ Leaf -> Target -> Weight) and accumulates synapse weights into
 ACTIVITY-HASH-TABLE for every reachable target neuron across spatial contexts."
   ;; LEAF-WEIGHTS is the middle level of the weights tree: one
   ;; Target -> Weight table per leaf this source connects to.
-  (maphash-values (lambda (neuron-weights-leafs-weights)
+  (maphash-values (lambda (neuron-weights-leaves-weights)
                     (sum-distal-weights activity-hash-table
-                                        neuron-weights-leafs-weights))
+                                        neuron-weights-leaves-weights))
                   leaf-weights))
 
 (defun compute-distal-activation (weights previously-active-neurons activity-hash-table)
@@ -61,7 +61,7 @@ weights across all connected leaves and target neurons.
 
 This phase runs before column resolution: it populates the activity table
 for the entire network, not just spatially active regions. Column-level
-filtering against ACTIVE-LEAFS happens later in RESOLVE-COLUMN-ACTIVATION."
+filtering against ACTIVE-LEAVES happens later in RESOLVE-COLUMN-ACTIVATION."
   ;; Only sources with learned weights contribute; a neuron that
   ;; fired last step but has no synapses yet is a no-op here.
   (maphash-keys (lambda (neuron)
@@ -132,7 +132,7 @@ whether the column burst."
           (select-top-n cands k :key (lambda (n) (gethash n activity-hash-table 0.0)))
           (values (subseq cands 0 (min (length cands) k)) nil)))))
 
-(defun resolve-column-activation (active-leafs activity-hash-table
+(defun resolve-column-activation (active-leaves activity-hash-table
                                    currently-active-neurons parameters)
   "Resolve column activation based on distal prediction activity.
 
@@ -142,7 +142,7 @@ the winners are activated in CURRENTLY-ACTIVE-NEURONS.
 
 Returns the number of leaves that burst during this time step."
   (let ((bursting-count 0))
-    (loop for leaf being the hash-keys of active-leafs do
+    (loop for leaf being the hash-keys of active-leaves do
       ;; Decide first, then apply: the decision itself is pure, so
       ;; this function can be split into a parallel decide + apply.
       (multiple-value-bind (winners burst-p)
@@ -152,22 +152,22 @@ Returns the number of leaves that burst during this time step."
           (setf (gethash n currently-active-neurons) t))))
     bursting-count))
 
-(defun resolve-column-activation-parallel (active-leafs activity-hash-table
+(defun resolve-column-activation-parallel (active-leaves activity-hash-table
                                            currently-active-neurons parameters)
   "Parallel version of RESOLVE-COLUMN-ACTIVATION.
 
 Each leaf's neurons are disjoint from every other leaf's, so decisions
 are made concurrently and applied sequentially afterwards; the shared
 CURRENTLY-ACTIVE-NEURONS table is never mutated by workers."
-  (let ((leafs (hash-table-keys-vector active-leafs)))
-    (if (zerop (length leafs))
+  (let ((leaves (hash-table-keys-vector active-leaves)))
+    (if (zerop (length leaves))
         0
         (let ((decisions (lparallel:pmap 'vector
                                          (lambda (leaf)
                                            (multiple-value-bind (winners burst-p)
                                                (resolve-leaf-activation leaf activity-hash-table parameters)
                                              (list winners burst-p)))
-                                         leafs)))
+                                         leaves)))
           ;; Apply in leaf order: the only shared state is
           ;; CURRENTLY-ACTIVE-NEURONS, and it is written sequentially.
           (let ((bursting-count 0))
@@ -287,7 +287,7 @@ scoped to its own spatial context."
         ;; so it survives at least one decay pass.
         (setf (gethash target leaf-weights) (min 1.0 (+ drop-out-threshold (random learning-rate))))))))
 
-(defun reinforce-one-source (source-neuron weights active-neurons active-leafs learning-rate drop-out-threshold)
+(defun reinforce-one-source (source-neuron weights active-neurons active-leaves learning-rate drop-out-threshold)
   "Compute reinforced synapses for one previously-active SOURCE-NEURON.
 
 Returns a fresh hash-table (leaf -> target -> weight) holding, for each
@@ -297,9 +297,9 @@ read-only here, so distinct sources may be computed concurrently; the
 caller merges the results into WEIGHTS sequentially."
   (let ((result (make-hash-table :test 'eq))
         (source-table (gethash source-neuron weights)))
-    ;; Only spatially active leafs get synapses: a leaf that was not
+    ;; Only spatially active leaves get synapses: a leaf that was not
     ;; selected this step has no column to learn into.
-    (loop for leaf across active-leafs do
+    (loop for leaf across active-leaves do
       (let ((leaf-weights (make-hash-table :test 'eq)))
         ;; Start from the existing weights so reinforcement is
         ;; incremental rather than from scratch.
@@ -327,22 +327,22 @@ copied the pre-existing weights into it."
                (setf (gethash leaf source-table) leaf-weights))
              updated)))
 
-(defun reinforce-active-synapses (previously-active-neurons active-neurons active-leafs weights parameters)
+(defun reinforce-active-synapses (previously-active-neurons active-neurons active-leaves weights parameters)
   "Update distal synapses for all neurons in PREVIOUSLY-ACTIVE-NEURONS.
 
 For each previously-active source neuron, lazily initializes the intermediate
 hash-tables mapping source -> leaf (skipping inactive leaves) -> target,
 and then delegates to LEARN-DISTAL-WEIGHTS to reinforce or form connections."
-  ;; Snapshot ACTIVE-LEAFS once: REINFORCE-ONE-SOURCE iterates over it
+  ;; Snapshot ACTIVE-LEAVES once: REINFORCE-ONE-SOURCE iterates over it
   ;; per source, and a vector is cheaper than re-walking the table.
   (let ((learning-rate (learning-rate parameters))
         (drop-out-threshold (drop-out-threshold parameters))
-        (leaf-vector (hash-table-keys-vector active-leafs)))
+        (leaf-vector (hash-table-keys-vector active-leaves)))
     (loop for source-neuron across (hash-table-keys-vector previously-active-neurons) do
       (merge-reinforced-source source-neuron
                                (reinforce-one-source source-neuron weights active-neurons leaf-vector learning-rate drop-out-threshold)
                                weights))))
-(defun reinforce-active-synapses-parallel (previously-active-neurons active-neurons active-leafs weights parameters)
+(defun reinforce-active-synapses-parallel (previously-active-neurons active-neurons active-leaves weights parameters)
   "Parallel version of REINFORCE-ACTIVE-SYNAPSES.
 
 Sources are partitioned by source neuron: each worker computes its
@@ -353,7 +353,7 @@ LEARN-DISTAL-WEIGHTS draws from RANDOM and the shared *RANDOM-STATE*
 is not safe for concurrent use."
   (let ((learning-rate (learning-rate parameters))
         (drop-out-threshold (drop-out-threshold parameters))
-        (leaf-vector (hash-table-keys-vector active-leafs))
+        (leaf-vector (hash-table-keys-vector active-leaves))
         (sources (hash-table-keys-vector previously-active-neurons)))
     ;; Skip the pmap entirely when nothing was active last step.
     (when (plusp (length sources))
@@ -379,18 +379,18 @@ count and grown with VECTOR-PUSH-EXTEND from fill pointer 0."
                   hash-table)
     keys))
 
-(defun distinct-leafs-vector (leafs)
-  "Vector of distinct leaves in LEAFS, in first-appearance order.
+(defun distinct-leaves-vector (leaves)
+  "Vector of distinct leaves in LEAVES, in first-appearance order.
 
-LEAFS has one entry per tree, so the same leaf object can appear
+LEAVES has one entry per tree, so the same leaf object can appear
 several times in one step. Deduplicating matters for parallel column
 initialization: CHANGE-CLASS on the same object from two workers
-would race. The result is pre-sized to (length LEAFS) and grown with
+would race. The result is pre-sized to (length LEAVES) and grown with
 VECTOR-PUSH-EXTEND, so its fill pointer ends at the distinct count."
   (let ((seen (make-hash-table :test 'eq))
-        (result (make-array (length leafs) :fill-pointer 0 :element-type t)))
-    (loop for i from 0 below (length leafs)
-          for leaf = (aref leafs i)
+        (result (make-array (length leaves) :fill-pointer 0 :element-type t)))
+    (loop for i from 0 below (length leaves)
+          for leaf = (aref leaves i)
           unless (gethash leaf seen)
             do (setf (gethash leaf seen) t)
                (vector-push-extend leaf result))
@@ -411,22 +411,22 @@ VECTOR-PUSH-EXTEND, so its fill pointer ends at the distinct count."
     (change-class column 'column-leaf
                   :neurons (map-into (make-array cells-per-column :element-type t) #'make-neuron))))
 
-(defun surprise-factor (leafs-count bursting-leafs-count)
-  "Surprise of one step: the fraction of active leafs whose columns
+(defun surprise-factor (leaves-count bursting-leaves-count)
+  "Surprise of one step: the fraction of active leaves whose columns
 burst (i.e. no cell was predicted well enough to fire). 1.0 means
 nothing was predicted; 0.0 means every active column had a predicted
 winner. Returns a single-float in [0, 1]."
-  (declare (type fixnum leafs-count bursting-leafs-count))
-  ;; A step with no active leafs has no meaningful surprise; callers
-  ;; (HANDLE-LEAFS) always pass at least one.
-  (assert (not (zerop leafs-count)))
-  (coerce (/ bursting-leafs-count leafs-count) 'single-float))
+  (declare (type fixnum leaves-count bursting-leaves-count))
+  ;; A step with no active leaves has no meaningful surprise; callers
+  ;; (HANDLE-LEAVES) always pass at least one.
+  (assert (not (zerop leaves-count)))
+  (coerce (/ bursting-leaves-count leaves-count) 'single-float))
 
-(defun handle-leafs (htm leafs &optional parallel)
-  "Run one temporal step of the HTM pipeline over LEAFS.
+(defun handle-leaves (htm leaves &optional parallel)
+  "Run one temporal step of the HTM pipeline over LEAVES.
 
-LEAFS is the vector of leaves (one per tree) spatially pooled for a single
-data point. Selects the active leafs and ensures their columns are
+LEAVES is the vector of leaves (one per tree) spatially pooled for a single
+data point. Selects the active leaves and ensures their columns are
 initialized; propagates distal activity from previously-active neurons;
 resolves column activation, bursting any column in which no neuron exceeded
 the activation threshold. Computes the surprise factor for this step
@@ -436,7 +436,7 @@ the next step.
 
 PARALLEL, when true, parallelizes the intra-step phases (column
 initialization, distal activation, column resolution, decay and
-reinforcement) across the distinct leafs / previously-active sources.
+reinforcement) across the distinct leaves / previously-active sources.
 Each phase is still separated by a barrier, and the temporal order of
 steps is unchanged.
 
@@ -448,33 +448,33 @@ Returns the surprise factor of this step as a single-float."
          ((:accessors previously-active-neurons currently-active-neurons) state)
          (activity-hash-table (activity-hash-table state))
          (weights (weights htm))
-         (num-trees (length leafs))
-         (active-leafs (active-leafs state)))
+         (num-trees (length leaves))
+         (active-leaves (active-leaves state)))
     ;; A new step starts from an empty distal-activity accumulation.
     (clrhash activity-hash-table)
     ;; Phase 1 -- spatial selection: register every leaf as active and
     ;; make sure its column exists (change-class on first sight).
     ;; In parallel mode each distinct leaf is initialized exactly once;
-    ;; duplicates in LEAFS would otherwise race on change-class.
+    ;; duplicates in LEAVES would otherwise race on change-class.
     (if parallel
-        (let ((distinct (distinct-leafs-vector leafs)))
+        (let ((distinct (distinct-leaves-vector leaves)))
           (when (plusp (length distinct))
             (lparallel:pmap 'vector
                             (lambda (leaf)
                               (ensure-column-initialization leaf (cells-per-column parameters)))
                             distinct)
             (loop for leaf across distinct do
-              (setf (gethash leaf active-leafs) t))))
+              (setf (gethash leaf active-leaves) t))))
         (iterate
           (with cells-per-column = (cells-per-column parameters))
           (for i from 0 below num-trees)
-          (for leaf = (aref leafs i))
-          (setf (gethash leaf active-leafs) t)
+          (for leaf = (aref leaves i))
+          (setf (gethash leaf active-leaves) t)
           (ensure-column-initialization leaf cells-per-column)))
     ;; Phase 2 -- distal prediction: sum the synapse weights arriving
     ;; from last step's active neurons into the activity table. This
     ;; deliberately scans all leaves a source connects to; spatial
-    ;; filtering against ACTIVE-LEAFS happens in phase 3.
+    ;; filtering against ACTIVE-LEAVES happens in phase 3.
     (if parallel
         (compute-distal-activation-parallel weights previously-active-neurons activity-hash-table)
         (compute-distal-activation weights previously-active-neurons activity-hash-table))
@@ -483,15 +483,15 @@ Returns the surprise factor of this step as a single-float."
     ;; factor is the bursting fraction, computed before learning so
     ;; it reflects this step's predictions, not the update.
     (bind ((bursting-count (if parallel
-                               (resolve-column-activation-parallel active-leafs
+                               (resolve-column-activation-parallel active-leaves
                                                                    activity-hash-table
                                                                    currently-active-neurons
                                                                    parameters)
-                               (resolve-column-activation active-leafs
+                               (resolve-column-activation active-leaves
                                                           activity-hash-table
                                                           currently-active-neurons
                                                           parameters)))
-           (surprise-factor (surprise-factor (hash-table-count active-leafs) bursting-count)))
+           (surprise-factor (surprise-factor (hash-table-count active-leaves) bursting-count)))
       ;; Phase 4 -- learning, in a fixed order: first decay synapses
       ;; whose targets did not fire (false positives), then reinforce
       ;; the ones that did. Decay must run first so a synapse that
@@ -500,14 +500,14 @@ Returns the surprise factor of this step as a single-float."
           (decay-false-positive-weights-parallel weights previously-active-neurons currently-active-neurons parameters)
           (decay-false-positive-weights weights previously-active-neurons currently-active-neurons parameters))
       (if parallel
-          (reinforce-active-synapses-parallel previously-active-neurons currently-active-neurons active-leafs weights parameters)
-          (reinforce-active-synapses previously-active-neurons currently-active-neurons active-leafs weights parameters))
+          (reinforce-active-synapses-parallel previously-active-neurons currently-active-neurons active-leaves weights parameters)
+          (reinforce-active-synapses previously-active-neurons currently-active-neurons active-leaves weights parameters))
       ;; Phase 5 -- rotate state for the next step: this step's active
       ;; neurons become the "previously-active" sources, and the
       ;; fresh (old previously-active) table is cleared for reuse.
       (rotatef currently-active-neurons previously-active-neurons)
       (clrhash currently-active-neurons)
-      (clrhash active-leafs)
+      (clrhash active-leaves)
       surprise-factor)))
 
 (defun handle-input (htm data &optional parallel)
@@ -515,12 +515,12 @@ Returns the surprise factor of this step as a single-float."
 
 DATA is a data matrix (or simple array of rows) in sequence order; each
 row is one observation. The ensemble spatially pools every row into one
-leaf per tree; rows are then fed to HANDLE-LEAFS in order, which updates
+leaf per tree; rows are then fed to HANDLE-LEAVES in order, which updates
 distal activity, resolves column activation, applies the Hebbian weight
 update and rotates internal state for the next step.
 
 PARALLEL, when true, parallelizes the spatial pooling phase
-(SL.ENSEMBLE:LEAFS) and the intra-step phases of HANDLE-LEAFS; the
+(SL.ENSEMBLE:LEAVES) and the intra-step phases of HANDLE-LEAVES; the
 temporal loop over rows stays sequential, since each step depends on the
 previous step's active neurons and learned weights.
 
@@ -531,9 +531,9 @@ surprise factor of time step i."
   ;; without touching HTM state.
   (bind ((ensemble (htm-ensemble htm))
          (data (sl.data:wrap data))
-         (leafs (the sl.data:universal-data-matrix
-                     (sl.ensemble:leafs ensemble data parallel)))
-         (dims (sl.data:data-matrix-dimensions leafs))
+         (leaves (the sl.data:universal-data-matrix
+                     (sl.ensemble:leaves ensemble data parallel)))
+         (dims (sl.data:data-matrix-dimensions leaves))
          (num-results (first dims))
          (result (sl.data:make-data-matrix num-results 1)))
     ;; The row loop itself is inherently sequential: step i reads the
@@ -541,14 +541,14 @@ surprise factor of time step i."
     (cl-progress-bar:with-progress-bar (num-results "HTM...")
       (iterate
         (for i from 0 below num-results)
-        (for point-leafs = (sl.data:mref leafs i 0))
-        (setf (sl.data:mref result i 0) (handle-leafs htm point-leafs parallel))
+        (for point-leaves = (sl.data:mref leaves i 0))
+        (setf (sl.data:mref result i 0) (handle-leaves htm point-leaves parallel))
         (cl-progress-bar:update 1)))
     result))
 
 (defun reset-state (htm &aux (state (htm-state htm)))
   ;; Forget which neurons were active in the last two steps so the next
-  ;; HANDLE-LEAFS starts from a clean temporal context. Learned WEIGHTS
+  ;; HANDLE-LEAVES starts from a clean temporal context. Learned WEIGHTS
   ;; are intentionally kept: resetting state must not erase training.
   (clrhash (currently-active-neurons state))
   (clrhash (previously-active-neurons state)))

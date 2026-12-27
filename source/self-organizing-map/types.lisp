@@ -24,11 +24,11 @@
                 :reader sl.mp:parameters)))
 
 
-(defclass units-container-with-unit-leafs (units-container)
-  ((%unit-leafs :initarg :unit-leafs
-                :reader unit-leafs)
-   (%leafs :initarg :leafs
-           :reader leafs)))
+(defclass units-container-with-unit-leaves (units-container)
+  ((%unit-leaves :initarg :unit-leaves
+                :reader unit-leaves)
+   (%leaves :initarg :leaves
+           :reader leaves)))
 
 
 (defclass decay ()
@@ -111,8 +111,8 @@
 
 
 (defclass random-forest-self-organizing-map-model (self-organizing-map-model)
-  ((%unit-leafs :initarg :unit-leafs
-                :reader unit-leafs)))
+  ((%unit-leaves :initarg :unit-leaves
+                :reader unit-leaves)))
 
 
 (deftype unit ()

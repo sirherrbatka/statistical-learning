@@ -33,7 +33,7 @@
   '((:currently-active-neurons currently-active-neurons)
     (:previously-active-neurons previously-active-neurons)
     (:activity-hash-table activity-hash-table)
-    (:active-leafs active-leafs)))
+    (:active-leaves active-leaves)))
 
 ;; Build the spatial pooler first: HTM training is a two-stage
 ;; process. Step 1: require a :SPATIAL-POOLER (e.g. an isolation
@@ -89,7 +89,7 @@
                  :parameters parameters))
 
 ;; Prediction is the temporal pipeline itself: HANDLE-INPUT
-;; feeds DATA row by row through HANDLE-LEAFS and returns one
+;; feeds DATA row by row through HANDLE-LEAVES and returns one
 ;; surprise factor per row (high surprise = the sequence was
 ;; not predicted = anomaly-like).
 (defmethod sl.mp:predict ((model htm) data &optional parallel)

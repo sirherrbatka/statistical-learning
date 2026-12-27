@@ -8,6 +8,6 @@
     (selector parameters data sample units))
 (defgeneric find-best-matching-unit (parameters units-container))
 (defgeneric forest (random-forest-self-organizing-map))
-(defgeneric units-leafs (units-container))
+(defgeneric units-leaves (units-container))
 (defgeneric fit (parameters state))
 (defgeneric make-units-container (model data index))

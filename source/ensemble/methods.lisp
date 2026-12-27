@@ -110,8 +110,8 @@
 (defmethod cl-ds.utils:cloning-information append
     ((state supervised-ensemble-state))
   '((:target-data sl.mp:target-data)
-    (:assigned-leafs assigned-leafs)
-    (:leafs-assigned-p leafs-assigned-p)))
+    (:assigned-leaves assigned-leaves)
+    (:leaves-assigned-p leaves-assigned-p)))
 
 
 (defmethod cl-ds.utils:cloning-information append
@@ -151,17 +151,17 @@
                            (tree-parameters sl.perf:regression)
                            ensemble-state
                            ensemble-model)
-  (assign-leafs ensemble-state ensemble-model)
+  (assign-leaves ensemble-state ensemble-model)
   (bind ((parallel (~> ensemble-state sl.mp:parameters parallel))
          (target-data (sl.mp:target-data ensemble-state))
          (prev-trees (trees-view ensemble-state))
-         (assigned-leafs (assigned-leafs ensemble-state))
+         (assigned-leaves (assigned-leaves ensemble-state))
          (weights (sl.mp:weights ensemble-state)))
     (declare (type sl.data:single-float-data-matrix target-data))
     (regression-errors weights
                        prev-trees
                        target-data
-                       assigned-leafs
+                       assigned-leaves
                        parallel)))
 
 
@@ -173,24 +173,24 @@
          (target-data (sl.mp:target-data ensemble-state))
          (prev-trees (trees-view ensemble-state))
          (counts (~> ensemble-state weights-calculator-state counts))
-         (assigned-leafs (assigned-leafs ensemble-state))
+         (assigned-leaves (assigned-leaves ensemble-state))
          (weights (sl.mp:weights ensemble-state)))
     (declare (type (simple-array single-float (* *)) counts)
              (type sl.data:single-float-data-matrix target-data))
-    (assign-leafs ensemble-state ensemble-model)
+    (assign-leaves ensemble-state ensemble-model)
     (sl.data:data-matrix-map (lambda (index data)
                                (declare (type fixnum index))
                                (iterate
                                  (declare (type single-float expected)
-                                          (type vector leafs)
-                                          (type vector assigned-leafs)
+                                          (type vector leaves)
+                                          (type vector assigned-leaves)
                                           (type fixnum index)
                                           (ignorable tree))
                                  (with expected = (aref data index 0))
-                                 (with leafs = (aref assigned-leafs index))
-                                 (for i from (~> leafs length 1-) downto 0)
+                                 (with leaves = (aref assigned-leaves index))
+                                 (for i from (~> leaves length 1-) downto 0)
                                  (for tree in-vector prev-trees)
-                                 (for leaf = (aref leafs i))
+                                 (for leaf = (aref leaves i))
                                  (incf (aref counts index 0))
                                  (if (vectorp leaf)
                                      (iterate
@@ -238,12 +238,12 @@
          (attributes (make-array trees-count))
          (trees (make-array trees-count))
          (data-points-count (sl.data:data-points-count train-data))
-         (assigned-leafs (map-into (make-array data-points-count)
+         (assigned-leaves (map-into (make-array data-points-count)
                                    #'vect))
          (samples (make-array trees-count)))
     (make 'random-forest-state
           :train-data train-data
-          :assigned-leafs assigned-leafs
+          :assigned-leaves assigned-leaves
           :parameters parameters
           :trees trees
           :attributes attributes
@@ -419,7 +419,7 @@
                                          :from index
                                          :to (+ index tree-batch-size)))
           (fit-tree-batch state-initargs state)
-          (setf (leafs-assigned-p state) nil)
+          (setf (leaves-assigned-p state) nil)
           (after-tree-fitting parameters tree-parameters state)
           (setf index (min trees-count (+ index tree-batch-size)))
           (for new-trees = (- index prev-index))
@@ -519,7 +519,7 @@
                           target-data))
          (trees-count (trees-count parameters))
          (data-points-count (sl.data:data-points-count train-data))
-         (assigned-leafs (map-into (make-array data-points-count)
+         (assigned-leaves (map-into (make-array data-points-count)
                                    #'vect))
          (attributes (make-array trees-count))
          (trees (make-array trees-count))
@@ -529,7 +529,7 @@
           :parameters parameters
           :train-data train-data
           :trees trees
-          :assigned-leafs assigned-leafs
+          :assigned-leaves assigned-leaves
           :attributes attributes
           :samples samples
           :target-data target-data
@@ -640,7 +640,7 @@
   (~> parameters tree-parameters sl.perf:default-performance-metric))
 
 
-(defmethod leafs ((ensemble ensemble-model)
+(defmethod leaves ((ensemble ensemble-model)
                   data
                   &optional parallel)
   (sl.data:check-data-points data)
@@ -701,14 +701,14 @@
   nil)
 
 
-(defmethod assign-leafs ((state supervised-ensemble-state) model)
-  (when (leafs-assigned-p state)
-    (return-from assign-leafs nil))
+(defmethod assign-leaves ((state supervised-ensemble-state) model)
+  (when (leaves-assigned-p state)
+    (return-from assign-leaves nil))
   (bind ((parallel (~> state sl.mp:parameters parallel))
          (parameters (sl.mp:parameters state))
          (tree-parameters (tree-parameters parameters))
          (splitter (sl.tp:splitter tree-parameters))
-         (assigned-leafs (assigned-leafs state))
+         (assigned-leaves (assigned-leaves state))
          (train-data (sl.mp:train-data state))
          (trees (trees-view state)))
     (check-type train-data sl.data:data-matrix)
@@ -717,17 +717,17 @@
      (lambda (index train-data)
        (declare (type fixnum index))
        (iterate
-         (with leafs = (aref assigned-leafs index))
+         (with leaves = (aref assigned-leaves index))
          (for tree in-vector trees)
          (for leaf = (sl.tp:leaf-for splitter
                                      (sl.tp:root tree)
                                      train-data
                                      index
                                      model))
-         (vector-push-extend leaf leafs)))
+         (vector-push-extend leaf leaves)))
                              train-data
                              parallel)
-    (setf (leafs-assigned-p state) t)
+    (setf (leaves-assigned-p state) t)
     nil))
 
 

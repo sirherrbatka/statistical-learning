@@ -58,19 +58,19 @@
        (~> tree sl.tp:root sl.tp:treep)))
 
 
-(defun regression-errors (result prev-trees target-data assigned-leafs parallel)
+(defun regression-errors (result prev-trees target-data assigned-leaves parallel)
   (sl.data:data-matrix-map-into result
                                 (lambda (index data)
                                   (declare (type fixnum index))
                                   (iterate outer
-                                    (declare (type vector leafs)
-                                             (type vector assigned-leafs)
+                                    (declare (type vector leaves)
+                                             (type vector assigned-leaves)
                                              (type fixnum index)
                                              (ignorable tree))
-                                    (with leafs = (aref assigned-leafs index))
-                                    (for i from (~> leafs length 1-) downto 0)
+                                    (with leaves = (aref assigned-leaves index))
+                                    (for i from (~> leaves length 1-) downto 0)
                                     (for tree in-vector prev-trees)
-                                    (for leaf = (aref leafs i))
+                                    (for leaf = (aref leaves i))
                                     (if (vectorp leaf)
                                         (iterate outer
                                           (for l in-vector leaf)

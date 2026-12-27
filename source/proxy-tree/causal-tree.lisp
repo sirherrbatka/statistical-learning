@@ -21,12 +21,12 @@
 
 
 (defclass causal-leaf (sl.tp:fundamental-leaf-node)
-  ((%leafs :initarg :leafs
-           :accessor leafs)
+  ((%leaves :initarg :leaves
+           :accessor leaves)
    (%sizes :initarg :sizes
            :accessor sizes))
   (:default-initargs
-   :leafs nil
+   :leaves nil
    :sizes nil))
 
 
@@ -103,7 +103,7 @@
   (bind ((inner (inner training-state))
          (treatment (treatment training-state))
          (treatment-types-count (treatment-types-count proxy))
-         (leafs (make-array treatment-types-count))
+         (leaves (make-array treatment-types-count))
          (sizes (make-array treatment-types-count))
          (next-proxy (sl.common:next-proxy proxy))
          (inner-data (sl.data:data treatment))
@@ -129,8 +129,8 @@
                                    treatment-state
                                    sub-leaf)
       (setf (aref sizes i) treatment-size
-            (aref leafs i) sub-leaf))
-    (setf (leafs leaf) leafs
+            (aref leaves i) sub-leaf))
+    (setf (leaves leaf) leaves
           (sizes leaf) sizes)))
 
 
@@ -207,7 +207,7 @@
                                 context
                                 parallel
                                 (compose (rcurry #'aref i)
-                                         #'leafs
+                                         #'leaves
                                          leaf-key)))))
   state)
 
@@ -220,13 +220,13 @@
 
 (defmethod sl.tp:predictions ((leaf causal-leaf))
   (iterate
-    (with leafs = (leafs leaf))
+    (with leaves = (leaves leaf))
     (with sizes = (sizes leaf))
     (with total-size = (reduce #'+ sizes))
     (with count = (length sizes))
     (with result = nil)
     (for i from 0 below count)
-    (for leaf = (svref leafs i))
+    (for leaf = (svref leaves i))
     (for size = (svref sizes i))
     (for predictions = (sl.tp:predictions leaf))
     (ensure result

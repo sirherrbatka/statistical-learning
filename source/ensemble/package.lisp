@@ -8,8 +8,8 @@
    #:*state*
    #:after-tree-fitting
    #:after-tree-fitting/proxy
-   #:assign-leafs
-   #:assigned-leafs
+   #:assign-leaves
+   #:assigned-leaves
    #:data-points-samples
    #:refine-trees
    #:fundamental-refinement-algorithm
@@ -22,9 +22,9 @@
    #:indexes
    #:isolation-forest
    #:tree-parameters
-   #:leafs
+   #:leaves
    #:trees-count
-   #:leafs-assigned-p
+   #:leaves-assigned-p
    #:make-tree-training-state
    #:make-tree-training-state
    #:make-tree-training-state/proxy

@@ -112,14 +112,14 @@
 (defclass supervised-ensemble-state (ensemble-state)
   ((%target-data :initarg :target-data
                  :accessor sl.mp:target-data)
-   (%leafs-assigned-p :initarg :leafs-assigned-p
-                      :accessor leafs-assigned-p
+   (%leaves-assigned-p :initarg :leaves-assigned-p
+                      :accessor leaves-assigned-p
                       :documentation "For the weights calculator.")
-   (%assigned-leafs :initarg :assigned-leafs
-                    :accessor assigned-leafs
+   (%assigned-leaves :initarg :assigned-leaves
+                    :accessor assigned-leaves
                     :documentation "For the weights calculator"))
   (:default-initargs
-   :leafs-assigned-p nil))
+   :leaves-assigned-p nil))
 
 
 (defclass random-forest-state (supervised-ensemble-state)

@@ -41,15 +41,15 @@
     (finally (return result))))
 
 
-(defun jaccard-distance (leafs-1 leafs-2)
-  (let ((length-1 (length leafs-1))
-        (length-2 (length leafs-2)))
+(defun jaccard-distance (leaves-1 leaves-2)
+  (let ((length-1 (length leaves-1))
+        (length-2 (length leaves-2)))
     (assert (= length-1 length-2))
     (iterate
       (with result = length-1)
       (for i from 0 below length-1)
-      (when (eq (aref leafs-1 i)
-                (aref leafs-2 i))
+      (when (eq (aref leaves-1 i)
+                (aref leaves-2 i))
         (decf result))
       (finally (return result)))))
 

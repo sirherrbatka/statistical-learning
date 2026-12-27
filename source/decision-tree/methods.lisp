@@ -98,30 +98,30 @@
            (root (sl.tp:root model)))
       (sl.data:data-matrix-map-data-points
        (lambda (data-point data)
-         (let* ((leafs (sl.tp:leaf-for splitter root
+         (let* ((leaves (sl.tp:leaf-for splitter root
                                        data data-point
                                        model))
                 (sums (bt:with-lock-held (lock)
                         (ensure (sl.tp:sums state)
-                          (make-array (list data-points-count (~> (if (vectorp leafs)
-                                                                      (~> leafs first-elt)
-                                                                      leafs)
+                          (make-array (list data-points-count (~> (if (vectorp leaves)
+                                                                      (~> leaves first-elt)
+                                                                      leaves)
                                                                   sl.tp:predictions
                                                                   (array-dimension 1)))
                                     :element-type 'single-float)))))
-           (if (vectorp leafs)
+           (if (vectorp leaves)
                (iterate
                  (declare (type fixnum i))
-                 (with length = (length leafs))
+                 (with length = (length leaves))
                  (for i from 0 below length)
-                 (for leaf = (funcall leaf-key (aref leafs i)))
+                 (for leaf = (funcall leaf-key (aref leaves i)))
                  (for predictions = (sl.tp:predictions leaf))
                  (for attributes-count = (array-dimension predictions 1))
                  (iterate
                    (for i from 0 below attributes-count)
                    (incf (aref sums data-point i)
                          (/ (* weight (aref predictions 0 i)) length))))
-               (let* ((predictions (sl.tp:predictions leafs))
+               (let* ((predictions (sl.tp:predictions leaves))
                       (attributes-count (array-dimension predictions 1)))
                  (iterate
                    (declare (type fixnum i))
@@ -158,15 +158,15 @@
              (splitter (sl.tp:splitter parameters))
              (root (sl.tp:root model)))
         (sl.data:data-matrix-map-data-points
-                 (lambda (data-point data &aux (leafs (sl.tp:leaf-for splitter root
+                 (lambda (data-point data &aux (leaves (sl.tp:leaf-for splitter root
                                                                  data data-point
                                                                  model)))
-                   (if (vectorp leafs)
+                   (if (vectorp leaves)
                        (iterate
                          (declare (type fixnum i))
-                         (with length = (length leafs))
+                         (with length = (length leaves))
                          (for i from 0 below length)
-                         (for l = (aref leafs i))
+                         (for l = (aref leaves i))
                          (for leaf = (funcall leaf-key l))
                          (for predictions = (sl.tp:predictions leaf))
                          (iterate
@@ -176,7 +176,7 @@
                            (incf (aref sums data-point j) (/ (* weight class-support) length))))
                        (iterate
                          (declare (type fixnum j))
-                         (with leaf = (funcall leaf-key leafs))
+                         (with leaf = (funcall leaf-key leaves))
                          (with predictions = (sl.tp:predictions leaf))
                          (for j from 0 below number-of-classes)
                          (for class-support = (aref predictions 0 j))

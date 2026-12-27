@@ -62,7 +62,7 @@
    #:split-result-accepted-p
    #:split-result-accepted-p/proxy
    #:leafp
-   #:leafs-for
+   #:leaves-for
    #:left-node
    #:data-matrix-split-list
    #:loss
