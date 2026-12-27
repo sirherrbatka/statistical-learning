@@ -1,18 +1,39 @@
 (cl:in-package #:statistical-learning.htm)
 
 
-;; Model-protocol integration: how to clone and build an HTM
-;; from its PARAMETERS. The spatial pooler is cloned separately
-;; (it owns the forest), while the HTM itself is rebuilt from its
-;; trained ENSEMBLE plus its temporal STATE.
+;; Every slot needs an entry, or CLONE silently drops it: PARAMETER-VALUE
+;; in types.lisp then errors with "Parameter ~A is required but was not
+;; supplied." for the ones without an :INITFORM. :PROXY comes from
+;; sl.common:proxy-enabled and :PARAMETERS from sl.mp:fundamental-model,
+;; so they are deliberately not repeated here.
 (defmethod cl-ds.utils:cloning-information append
     ((object parameters))
-  '((:spatial-pooler spatial-pooler)))
+  '((:cells-per-column cells-per-column)
+    (:activation-threshold activation-threshold)
+    (:spatial-pooler spatial-pooler)
+    (:learning-rate learning-rate)
+    (:decay-rate decay-rate)
+    (:winners-per-column winners-per-column)
+    (:drop-out-threshold drop-out-threshold)))
 
+;; %WEIGHTS is the learned distal synapse table. Leaving it out made
+;; CLONE return an HTM with a fresh empty table -- silent loss of all
+;; training, since :WEIGHTS has a :DEFAULT-INITARGS that hides it.
 (defmethod cl-ds.utils:cloning-information append
     ((model htm))
   '((:ensemble htm-ensemble)
+    (:weights weights)
     (:state htm-state)))
+
+;; Shallow by design, like the rest of the protocol: the clone shares
+;; the three activation tables with the original, so the two are NOT
+;; independent -- feed one and the other's context changes too.
+(defmethod cl-ds.utils:cloning-information append
+    ((object state))
+  '((:currently-active-neurons currently-active-neurons)
+    (:previously-active-neurons previously-active-neurons)
+    (:activity-hash-table activity-hash-table)
+    (:active-leafs active-leafs)))
 
 ;; Build the spatial pooler first: HTM training is a two-stage
 ;; process. Step 1: require a :SPATIAL-POOLER (e.g. an isolation
