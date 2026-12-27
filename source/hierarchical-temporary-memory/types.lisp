@@ -107,9 +107,9 @@
     :reader activity-hash-table)
    (%active-leaves
     :initarg :active-leaves
-    :initform (make-hash-table)
     :reader active-leaves))
   (:default-initargs
+   :active-leaves (make-hash-table :test 'eq)
    :previously-active-neurons (make-hash-table :test 'eq)
    :activity-hash-table (make-hash-table :test 'eq)
    :currently-active-neurons (make-hash-table :test 'eq)))

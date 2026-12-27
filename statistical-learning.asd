@@ -138,7 +138,7 @@
                              (:file "types")
                              (:file "utils")
                              (:file "methods")))
-               (:module "htm"
+               (:module "hierarchical-temporary-memory"
                 :components ((:file "package")
                              (:file "types")
                              (:file "utils")
