@@ -2,7 +2,6 @@
   (:use #:common-lisp #:statistical-learning.aux-package)
   (:nicknames #:statistical-learning.htm #:sl.htm)
   (:export #:parameters
-           #:state
            #:htm
            #:htm-ensemble
            #:htm-parameters

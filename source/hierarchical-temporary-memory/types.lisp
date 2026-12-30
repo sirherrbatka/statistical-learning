@@ -114,6 +114,9 @@
    :activity-hash-table (make-hash-table :test 'eq)
    :currently-active-neurons (make-hash-table :test 'eq)))
 
+(defun make-state ()
+  (make-instance 'state))
+
 ;; The HTM model itself. %ensemble is the spatial pooler --
 ;; in the isolation-forest use case, a forest whose one leaf per
 ;; tree becomes one column. %weights is the learned distal
@@ -140,7 +143,7 @@
   (:documentation "HTM wrapper for ensemble methods.")
   (:default-initargs
    :weights (make-hash-table :test 'eq)
-   :state (make-instance 'state)))
+   :state (make-state)))
 
 ;; A spatial-pooler leaf turned into an HTM column. Leaves
 ;; arrive as ordinary tree leaves (e.g. ISOLATION-LEAF); on first
